@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>FranzRunna 🥐</title>
+<meta name="theme-color" content="#0f1923">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,400;0,600;1,400;1,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ══ MENÜ ══ -->
+<div class="screen" id="screen-menu">
+  <div class="logo">Franz<span>Runna</span> 🥐</div>
+  <div class="subtitle">Apprends en courant !</div>
+  <div class="section-label">Modus</div>
+  <div class="btn-group">
+    <button class="btn active" data-mode="anfaenger" onclick="selectMode('anfaenger')">🐣 Anfänger</button>
+    <button class="btn"        data-mode="experte"   onclick="selectMode('experte')">⚡ Experte</button>
+  </div>
+  <div class="divider"></div>
+  <div class="section-label">Thema</div>
+  <div class="btn-group">
+    <button class="btn active" data-content="etre"        onclick="selectContent('etre')">⚡ être</button>
+    <button class="btn"        data-content="erVerbs"     onclick="selectContent('erVerbs')">🏃 -er Verben</button>
+    <button class="btn"        data-content="zahlen"      onclick="selectContent('zahlen')">🔢 Zahlen</button>
+  </div>
+  <div class="btn-group">
+    <button class="btn"        data-content="begruessing" onclick="selectContent('begruessing')">👋 Begrüßung</button>
+    <button class="btn"        data-content="vorstellen"  onclick="selectContent('vorstellen')">🙋 Vorstellen</button>
+    <button class="btn"        data-content="personen"    onclick="selectContent('personen')">👥 Personen</button>
+  </div>
+  <div class="btn-group">
+    <button class="btn"        data-content="orte"        onclick="selectContent('orte')">🗺️ Orte</button>
+    <button class="btn"        data-content="hobbys"      onclick="selectContent('hobbys')">🎮 Hobbys</button>
+    <button class="btn"        data-content="smallWords"  onclick="selectContent('smallWords')">📚 Kl. Wörter</button>
+  </div>
+  <div class="divider"></div>
+  <div id="salvage-notice" style="display:none;font-family:'Space Mono',monospace;font-size:.65rem;color:var(--dim);text-align:center;max-width:460px;">
+    💾 <span id="salvage-count">0</span> Fehlerwörter gespeichert
+  </div>
+  <button class="btn start" onclick="startGame()">JETZT SPIELEN</button>
+  <button class="btn drill" id="btn-menu-drill" style="display:none;width:100%;max-width:460px;" onclick="startDrill()">📖 Gespeicherte Fehler üben</button>
+  <div style="font-family:'Space Mono',monospace;font-size:.58rem;color:var(--dim);text-align:center;margin-top:4px;line-height:1.9;">
+    LEERTASTE / TIPPEN = Springen<br>Schau auf die Boxen – richtig: stehen bleiben · falsch: springen!
+  </div>
+</div>
+
+
+<!-- ══ SPIEL ══ -->
+<div class="screen hidden" id="screen-game">
+
+  <div id="anchor-bar">
+    <div class="anchor-slot" style="flex:1.4;align-items:flex-start;padding-left:16px;">
+      <div class="slot-label" id="anchor-label-text">Deutsch</div>
+      <div class="slot-word"  id="anchor-word-display">?</div>
+    </div>
+    <div class="anchor-slot" style="flex:.6;background:rgba(240,192,96,.04);">
+      <div class="slot-label">Thema</div>
+      <div style="font-size:.72rem;color:var(--dim);font-family:'Space Mono',monospace;text-align:center;" id="content-name-display"></div>
+    </div>
+    <div class="hud-block">
+      <div class="slot-label">SCORE</div>
+      <div class="hud-score" id="hud-score">0</div>
+      <div class="hud-combo" id="hud-combo">×1</div>
+    </div>
+  </div>
+
+  <div id="lives-display">
+    <div class="life-pip"      id="pip1"></div>
+    <div class="life-pip dead" id="pip2"></div>
+    <div class="life-pip dead" id="pip3"></div>
+  </div>
+  <button id="pause-btn" onclick="togglePause()">⏸</button>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ══ DIE ZWEI BOXEN ══
+       Links:  IMMER das aktuelle Wort (Anker-Wiederholung + Sprache)
+       Rechts: wechselt mit jedem Spawn – richtig oder Falle
+  -->
+  <div id="answer-area">
+
+    <div class="answer-box" id="answer-box-left">
+      <div class="box-label">Das Wort</div>
+      <div class="box-word" id="box-left-word">—</div>
+      <div class="box-sublabel">stehen bleiben wenn rechts stimmt</div>
+    </div>
+
+    <div class="answer-box right-box" id="answer-box-right">
+      <div class="box-label" id="box-right-label">Übersetzung?</div>
+      <div class="box-word" id="box-right-word">—</div>
+      <div class="box-sublabel" id="box-right-hint">springen wenn FALSCH</div>
+    </div>
+
+  </div>
+
+  <div id="flash-overlay"></div>
+</div>
+
+
+<!-- ══ GAME OVER ══ -->
+<div class="screen hidden" id="screen-gameover">
+  <div class="go-title">Game Over</div>
+  <div class="go-rank"  id="go-rank">Le Débutant</div>
+  <div class="go-score" id="go-score">0</div>
+  <div class="go-stats">
+    <div class="go-stat"><strong id="go-correct">0</strong>Richtig</div>
+    <div class="go-stat"><strong id="go-errors-count">0</strong>Fehler</div>
+    <div class="go-stat"><strong id="go-combo">0</strong>Max Combo</div>
+  </div>
+  <div class="go-unlock" id="go-unlock" style="display:none">
+    <div style="font-family:'Space Mono',monospace;font-size:.6rem;color:var(--dim);margin-bottom:6px;">🏆 NEUER SPRUCH FREIGESCHALTET</div>
+    <div class="go-phrase"    id="go-phrase-fr"></div>
+    <div class="go-phrase-de" id="go-phrase-de"></div>
+  </div>
+  <div class="go-errors" id="go-errors-panel" style="display:none">
+    <div class="go-errors-title">Deine Fehler — mit Eselsbrücken</div>
+    <div id="go-error-list"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn secondary" onclick="goMenu()">↩ Menü</button>
+    <button class="btn drill"     id="drill-btn" style="display:none" onclick="startDrill()">📖 Fehler üben</button>
+    <button class="btn start"     style="flex:1;min-width:130px;" onclick="startGame()">↺ Nochmal</button>
+  </div>
+</div>
+
+
+<!-- ══ DRILL ══ -->
+<div class="screen hidden" id="screen-drill">
+  <div class="drill-progress" id="drill-progress">1 / 5</div>
+  <div style="font-family:'Space Mono',monospace;font-size:.65rem;color:var(--dim);letter-spacing:.1em;">Was ist die richtige Übersetzung?</div>
+  <div class="drill-word"   id="drill-prompt"></div>
+  <div class="drill-answer" id="drill-answer"></div>
+  <div class="drill-bridge" id="drill-bridge"></div>
+  <div class="btn-row" style="max-width:340px;width:100%;">
+    <button class="btn secondary" id="drill-show-btn" onclick="drillReveal()">Zeig mir's</button>
+    <button class="btn start"     id="drill-next-btn" onclick="drillNext()" style="display:none;flex:1;">Weiter →</button>
+  </div>
+  <button class="btn secondary" style="max-width:340px;width:100%;margin-top:8px;" onclick="goMenu()">↩ Zurück</button>
+</div>
+
+
+<script src="vocab.js"></script>
+<script src="phrases.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  }
+</script>
+</body>
+</html>
